@@ -1,0 +1,111 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+
+% Replace [Name 1]--[Name 4] and [id1]--[id4] with the team roster before submission.
+
+\begin{document}
+
+\title{Predicting Diamond Price from Size and Quality Grades}
+
+\author{\IEEEauthorblockN{Sandun Munasinghe, [Name 2], [Name 3], and [Name 4]}
+\IEEEauthorblockA{\textit{Department of Computer Science}\\
+\textit{Stevens Institute of Technology}\\
+Hoboken, NJ, USA\\
+\{smunasin, [id2], [id3], [id4]\}@stevens.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+The price of a diamond is not a fixed multiple of its carat weight. Cut, color, and clarity change what buyers pay, but raw grade averages hide that effect because larger stones often carry lower grades. This proposal describes a regression project that predicts price in US dollars for round diamonds in a table of 53,940 stones. Predictors are carat, three quality grades, two proportion measures, and length, width, and depth. Twenty percent of the rows will be held out for testing, and hyperparameters will be chosen by five-fold cross-validation on the training rows. Linear regression and ridge regression are the baselines. k-nearest neighbors, a decision tree, a random forest, and gradient boosting will be compared by dollar error. Ensembles are expected to perform best, because a grade is worth more on a larger stone and because price rises faster than a straight line in carat.
+\end{abstract}
+
+\begin{IEEEkeywords}
+diamond price, regression, cross-validation, random forest, gradient boosting
+\end{IEEEkeywords}
+
+\section{Introduction}
+A grading report lists carat, cut, color, and clarity, but it does not state a single fair price. Two round diamonds of equal weight can still differ by thousands of dollars, because a finer cut, a better color, or a cleaner stone is scarcer and looks different once it is set. Retailers usually price from printed sheets and from experience. Those sheets are hard for a buyer to check. A plain average price by grade is also a poor guide: in catalog tables the lower grades are often the heavier stones, so they look more expensive until weight is held fixed.
+
+A model that maps those attributes to price would give a reference value for a listed stone, let a seller apply one rule to a whole inventory, and measure how many dollars a grade is worth at a given carat. A wide miss is then a reason to inspect that stone. The model does not replace a gemological exam. It uses only attributes the exam already records. This paper is the CS559 proposal for that study.
+
+\section{Dataset Description}
+The data are the Diamonds table shipped with the ggplot2 package~\cite{wickham2016}. There are 53,940 round diamonds and 10 columns, and no entry is missing. The target is price in US dollars, from 326 to 18,823. The nine predictors are carat, the weight, from 0.20 to 5.01; the ordered grades cut, color, and clarity; depth percent and table percent; and $x$, $y$, and $z$, the length, width, and depth in millimeters. Cut here is a quality grade from Fair up to Ideal, not the outline of the stone. Every row is already a round stone, so shape is not a feature. Color runs from D (best) to J (worst). Clarity runs from I1 (worst) to IF (best). Depth percent equals depth divided by the average of length and width. Table~\ref{tab:attrs} lists the columns.
+
+\begin{table}[t]
+\caption{Attributes in the Diamonds Data Set}
+\label{tab:attrs}
+\centering
+\footnotesize
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Attribute} & \textbf{Type} & \textbf{Values} \\
+\hline
+carat & weight & 0.20--5.01 \\
+cut & grade & Fair to Ideal \\
+color & grade & D (best) to J \\
+clarity & grade & I1 to IF (best) \\
+depth & percent & 43--79 \\
+table & percent & 43--95 \\
+$x$, $y$, $z$ & millimeters & length, width, depth \\
+price & target (dollars) & 326--18,823 \\
+\hline
+\end{tabular}
+\end{table}
+
+Price is skewed to the right. The median is 2,401 dollars and the mean is 3,933 dollars, so a smaller number of expensive stones pulls the mean above the median. Only about 3 percent of the stones are priced above 15,000 dollars. Carat has a Pearson correlation of 0.922 with price. The square of that correlation is 0.85, so a straight line in carat already accounts for about 85 percent of the variance in price. The error around that line is where cut, color, and clarity can earn their keep.
+
+Twenty rows have a nonpositive length, width, or depth, and three further rows have a dimension above 30~mm that disagrees with the recorded carat: widths of 58.9~mm and 31.8~mm, and a depth of 31.8~mm. Those 23 rows will be removed, leaving 53,917 stones. On that set, length, width, and depth correlate with price at 0.887, 0.889, and 0.882. They nearly repeat carat. Length and width correlate at 0.999, and carat and length correlate at 0.978. Depth percent correlates with price at $-0.011$, and table percent at 0.127. Fig.~\ref{fig:corr} shows these six correlations.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_price.pdf}
+\caption{Pearson correlation of each numeric predictor with price, after the 23 rows with invalid dimensions are removed.}
+\label{fig:corr}
+\end{figure}
+
+Raw grade averages are confounded with weight. Ideal stones have a lower mean price than Fair stones, and J color has a higher mean price than D color, because the weaker grades are heavier on average. The ranking reverses when carat is held in a narrow band. Among stones from 0.90 to 1.10 carats, the median price is 5,220 dollars for Ideal cut and 3,730 dollars for Fair cut, and the best clarity grade sits far above I1. A useful model has to estimate grade and size together.
+
+\section{Experiment Setup}
+\label{sec:exp}
+The 23 invalid rows will be dropped with a fixed rule before any split. The rule reads only the dimensions, not the price, so it does not leak the target. The remaining rows will be randomly divided 80/20 into training and test sets, about 43,100 and 10,800 stones, under one saved seed. Every method will be trained and scored on that same division. The test set will be used once, after every modeling choice is frozen.
+
+The ridge penalty, the number of neighbors, tree depth, and the boosting learning rate will be chosen by five-fold cross-validation on the training set only~\cite{james2021}. Scores on those folds are for selection. They will not be presented as the final performance. For linear regression, ridge regression, and $k$-nearest neighbors, numeric columns will be standardized from the mean and standard deviation of the training fold alone. Tree-based methods will keep the original units, since a split does not depend on scale. Grades will be coded as integers in quality order. That coding treats the step from Fair to Good as equal to the step from Premium to Ideal, which may be false, so the linear models will also be fit with one-hot grade indicators. Whichever encoding has the lower validation RMSE will be kept for those models.
+
+The primary metric is root mean square error (RMSE) in dollars. Mean absolute error (MAE) will summarize a typical miss, and $R^{2}$ will summarize variance explained. Carat already explains most of the linear variance, so methods will be ranked by the drop in held-out dollar error, not by how close $R^{2}$ sits to one. One shared script will build the cleaned table and the split, and all experiment owners will call that script.
+
+\section{Research Plan}
+\textit{Linear regression.} This baseline should follow the main trend, because carat dominates price. We still expect large residuals: price curves upward with carat, and a grade is worth more dollars on a heavy stone than on a small one. Coefficients on carat, length, width, and depth will also be unstable, because those columns repeat one another.
+
+\textit{Ridge regression.} An L2 penalty chosen on the validation folds should stop those collinear coefficients from swinging~\cite{hoerl1970}. We expect held-out error close to least squares. Ridge is there so a weak linear result can be blamed on the straight-line form, not on a numerical failure.
+
+\textit{$k$-nearest neighbors.} After scaling, nearby stones should have similar prices, so this method should beat the linear models on local mixes of size and grade. We expect it to trail the ensembles: one distance mixes millimeters with grade codes, and a rare high carat has few neighbors to copy.
+
+\textit{Decision tree.} Splits on carat and then on grade can represent the interaction a linear model misses. With depth or leaf size chosen on the validation folds, we expect a lower RMSE than linear regression. An uncapped tree will overfit the thin upper tail of price.
+
+\textit{Random forest.} Averaging trees should keep that interaction and cut the variance of a single tree~\cite{breiman2001}. Collinear size columns can all stay. We expect first or second place. The weak spot is the top of the price range, where averaging shrinks rare high prices toward more common ones.
+
+\textit{Gradient boosting.} Each added tree fits the residual of the ensemble so far~\cite{friedman2001}. We expect the lowest test RMSE. Later trees are spent on the size-by-grade pattern that a size-only model leaves behind, and about 43,000 training rows are enough to estimate it. Learning rate, depth, and the number of trees will be chosen on the training folds so the expensive tail is not memorized.
+
+We presume this order, from lowest test RMSE to highest: gradient boosting, random forest, the decision tree, $k$-nearest neighbors, then ridge regression and linear regression nearly tied. Boosting should win because the residuals of a size-based price model are systematic. If boosting and the forest differ by less than the spread of their validation scores, we will treat them as tied and prefer the forest.
+
+\section{Proposed Scope of Work}
+Each author owns one part of this proposal, of the experiments, of the video, and of the final report. All four will use the split in Section~\ref{sec:exp}, and each will review the other three sections before submission.
+
+[Name 1] writes the introduction; cleans the table and fits linear and ridge regression; records the problem segment of the video; and writes the introduction and conclusion of the final report.
+
+[Name 2] writes the dataset section, Table~\ref{tab:attrs}, and Fig.~\ref{fig:corr}; fits $k$-nearest neighbors and the decision tree; records the data segment of the video; and writes the dataset and experiment sections of the final report.
+
+[Name 3] writes the experiment setup; fits the random forest and the error plots by carat and grade; records the results segment of the video; and writes the results section of the final report.
+
+[Name 4] writes the research plan and this scope; fits gradient boosting and the metric comparison; edits and narrates the video; and handles references and LaTeX compilation of the final report.
+
+\begin{thebibliography}{5}
+\bibitem{wickham2016} H. Wickham, \emph{ggplot2: Elegant Graphics for Data Analysis}, 2nd~ed. New York, NY, USA: Springer, 2016.
+\bibitem{james2021} G. James, D. Witten, T. Hastie, and R. Tibshirani, \emph{An Introduction to Statistical Learning with Applications in R}, 2nd~ed. New York, NY, USA: Springer, 2021.
+\bibitem{hoerl1970} A. E. Hoerl and R. W. Kennard, ``Ridge regression: biased estimation for nonorthogonal problems,'' \emph{Technometrics}, vol.~12, no.~1, pp.~55--67, 1970.
+\bibitem{breiman2001} L. Breiman, ``Random forests,'' \emph{Machine Learning}, vol.~45, no.~1, pp.~5--32, 2001.
+\bibitem{friedman2001} J. H. Friedman, ``Greedy function approximation: a gradient boosting machine,'' \emph{Ann. Statist.}, vol.~29, no.~5, pp.~1189--1232, 2001.
+\end{thebibliography}
+
+\end{document}

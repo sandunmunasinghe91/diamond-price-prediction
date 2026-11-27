@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A reference price for round diamonds</title>
+  <meta name="description" content="What carat, cut, color, and clarity are worth in a catalog of 53,917 round diamonds, and a calculator you can try.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;650&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top">Diamond price</a>
+      <nav class="nav-links">
+        <a href="#question">Question</a>
+        <a href="#data">Data</a>
+        <a href="#results">Results</a>
+        <a href="#estimate">Price a stone</a>
+        <a href="#limits">Limits</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="wrap hero">
+      <p class="kicker">Stevens Institute of Technology · CS 559</p>
+      <h1>Two one-carat diamonds are not the same price.</h1>
+      <p class="lede">Cut, color, and clarity move the dollars, but a raw average by grade hides that, because the weaker grades tend to be the heavier stones. This is a finished regression study on {{ stats.n_clean|plain }} round diamonds, plus a calculator for the grades a lab report already lists.</p>
+      <div class="hero-actions">
+        <a class="button" href="#estimate">Price a stone</a>
+        <a class="button ghost" href="#results">See the model comparison</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>{{ stats.n_clean|plain }}</b><span>stones after cleaning</span></div>
+        <div class="stat"><b>{{ stats.price_min|money }}–{{ stats.price_max|money }}</b><span>price range in the table</span></div>
+        <div class="stat"><b>{{ winner.rmse|money }}</b><span>test RMSE, {{ winner_name|lower }}</span></div>
+        <div class="stat"><b>{{ winner.mae|money }}</b><span>average absolute miss of that model</span></div>
+      </div>
+    </div>
+
+    <section id="question">
+      <div class="wrap">
+        <h2>The question</h2>
+        <div class="prose">
+          <p>A grading report gives carat, cut, color, and clarity. It does not give a price. Stones of the same weight still land far apart. In this table the 1.00-carat stones (there are {{ stats.one_ct_n|plain }} of them) run from about {{ stats.one_ct_p05|money }} at the 5th percentile to {{ stats.one_ct_p95|money }} at the 95th.</p>
+          <p>That spread is awkward for a buyer checking a listing, and awkward for a seller who wants one rule for a whole inventory. Averaging price inside each grade does not fix it. Ideal stones have a lower mean price than Fair stones in the raw table, and J color has a higher mean price than D, only because the weaker grades are heavier. Mean carat is {{ stats.mean_carat_by_cut["Fair"]|plain(2) }} for Fair and {{ stats.mean_carat_by_cut["Ideal"]|plain(2) }} for Ideal.</p>
+          <p>Hold the weight near one carat and the ranking turns around. The model on this page is a reference built from these catalog prices. It is not an appraisal, and a grade effect here is an association in the table, not a claim that recutting a stone would produce that many dollars.</p>
+        </div>
+        <blockquote class="pull">
+          <p>Near one carat, Ideal stones have a median price of {{ stats.median_by_cut["Ideal"]|money }}. Fair stones, in the same weight band, sit at {{ stats.median_by_cut["Fair"]|money }}.</p>
+        </blockquote>
+      </div>
+    </section>
+
+    <section id="data">
+      <div class="wrap">
+        <h2>What is in the table</h2>
+        <div class="split">
+          <div class="prose">
+            <p>The source is the Diamonds table on Kaggle, the same columns that ship with ggplot2. It starts at {{ stats.n_raw|plain }} round stones and ten columns, with nothing missing. We dropped {{ stats.n_dropped }} rows whose length, width, or depth was zero or larger than 30&nbsp;mm. A few of those widths are 30&nbsp;mm and up on stones whose carat weight cannot support that size. The rule looks only at the dimensions, so it does not peek at price. {{ stats.n_clean|plain }} stones remain.</p>
+            <p>There is no row-index column in this file. That matters: row order in some copies of this table tracks price, and using the index as a feature would fake a very small error.</p>
+            <p>Price is skewed. The median is {{ stats.price_median|money }} and the mean is {{ stats.price_mean|money }}, so a smaller group of expensive stones pulls the mean up. About {{ (stats.share_over_15000 * 100)|plain(1) }}% of stones are priced above $15,000. Carat correlates with price at {{ "%.3f"|format(stats.corr_carat) }}. On log scales the correlation is {{ "%.3f"|format(stats.corr_log) }} and the slope is {{ "%.2f"|format(stats.log_slope) }}, which means price grows faster than carat. Length, width, and depth correlate with price at {{ "%.3f"|format(stats.corr_x) }}, {{ "%.3f"|format(stats.corr_y) }}, and {{ "%.3f"|format(stats.corr_z) }}, and they mostly repeat carat (carat and length correlate at {{ "%.3f"|format(stats.corr_carat_x) }}). Depth percent is essentially flat ({{ "%.3f"|format(stats.corr_depth) }}). Table percent is weak ({{ "%.3f"|format(stats.corr_table) }}).</p>
+            <p>Another {{ stats.n_depth_off }} rows have a depth percent more than 5 points away from the usual formula, and {{ stats.n_exact_duplicate_rows }} rows repeat an earlier row exactly. Both groups stayed in the main fit. Neither one is clearly an error, and a later check shows they do not carry the result.</p>
+            <p class="note">Color runs from D (best) to J. Clarity runs from I1 to IF. Cut here is a quality grade, Fair up to Ideal, not the outline. Every row is already round.</p>
+          </div>
+          <div>
+            <table>
+              <thead><tr><th>Column</th><th>What it is</th></tr></thead>
+              <tbody>
+                <tr><td>carat</td><td>Weight, {{ stats.carat_min|plain(2) }} to {{ stats.carat_max|plain(2) }}</td></tr>
+                <tr><td>cut</td><td>Fair, Good, Very Good, Premium, Ideal</td></tr>
+                <tr><td>color</td><td>D best, then E, F, G, H, I, J</td></tr>
+                <tr><td>clarity</td><td>I1 up to IF</td></tr>
+                <tr><td>depth, table</td><td>Proportions, in percent</td></tr>
+                <tr><td>x, y, z</td><td>Length, width, depth in millimeters</td></tr>
+                <tr><td>price</td><td>Target, in dollars</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <figure class="figure">
+          <img src="{{ url_for('static', filename='figures/price_carat.png') }}" alt="Log-log scatter of price against carat, with median lines for I1, VS2, and IF clarity">
+          <figcaption>Each point is a stone. The lines are median price inside carat bins for three clarity grades. Clarity still separates stones after weight is on the horizontal axis.</figcaption>
+        </figure>
+        <figure class="figure">
+          <img src="{{ url_for('static', filename='figures/correlations.png') }}" alt="Bar chart of correlation between each numeric column and price">
+          <figcaption>Correlation with price after the {{ stats.n_dropped }} bad rows are gone. The three millimeter columns are almost stand-ins for carat.</figcaption>
+        </figure>
+
+        <h3>Same weight, different grade</h3>
+        <p class="prose">Medians below use only stones from 0.90 to 1.10 carats ({{ stats.band_n|plain }} of them). This is the raw table, not the model.</p>
+        <div class="cards">
+          <div class="card">
+            <h3>Cut</h3>
+            <table>
+              {% for row in cut_medians %}
+              <tr><td>{{ row.grade }}</td><td class="num">{{ row.value|money }}</td></tr>
+              {% endfor %}
+            </table>
+          </div>
+          <div class="card">
+            <h3>Color</h3>
+            <table>
+              {% for row in color_medians %}
+              <tr><td>{{ row.grade }}</td><td class="num">{{ row.value|money }}</td></tr>
+              {% endfor %}
+            </table>
+          </div>
+          <div class="card">
+            <h3>Clarity</h3>
+            <table>
+              {% for row in clarity_medians %}
+              <tr><td>{{ row.grade }}</td><td class="num">{{ row.value|money }}</td></tr>
+              {% endfor %}
+            </table>
+          </div>
+        </div>
+        <p class="note prose">Color only partly lines up, even in this band. D is the best color, but it is not the highest median here. The stones are still not perfectly matched on weight, so the model later holds the other fields fixed.</p>
+      </div>
+    </section>
+
+    <section id="method">
+      <div class="wrap prose">
+        <h2>How the comparison was run</h2>
+        <p>The cleaned rows were split {{ stats.n_train|plain }} / {{ stats.n_test|plain }}, training and test, with seed {{ seed }}. Every method used that same division. The test set was scored after the settings were frozen. Nothing was tuned on it.</p>
+        <p>Five-fold cross-validation on the training rows chose the ridge penalty, how many neighbors to use, the tree depth and leaf size, the forest’s feature fraction and leaf size, and the boosting learning rate, depth, and number of iterations. Nearer stones count more than distant ones in the neighbor model; that choice was fixed rather than searched. Fold scores are for choosing. They are not the numbers in the results table.</p>
+        <p>Linear regression, ridge, and nearest neighbors saw standardized numbers, with the mean and spread taken from the training fold only. Trees kept the original units. Grades went in as integers in quality order (Fair = 0 up to Ideal = 4, J = 0 up to D, I1 = 0 up to IF). Equal steps are a strong assumption, so the linear models and nearest neighbors were also fit with indicator columns. The encoding with the lower validation error is the one reported as the method’s result.</p>
+        {% for line in encoding_notes %}
+        <p>{{ line }}</p>
+        {% endfor %}
+        <p>The log-log model is a different linear baseline. It regresses log price on log carat, the square of log carat, and grade indicators, then returns to dollars with Duan’s smearing factor, the average of exp(residual) on the training rows. That lets a grade act as a percent of price instead of a fixed dollar add-on.</p>
+        <p>Root mean squared error in dollars is the ranking metric. Mean absolute error is closer to the miss on a single stone. Percent error is there because dollar error is dominated by expensive stones. R² is reported, but carat alone already explains most of the linear variance, so a high R² is not the interesting part.</p>
+      </div>
+    </section>
+
+    <section id="results">
+      <div class="wrap">
+        <h2>What held up on the test stones</h2>
+        <p class="prose">{{ comparison }} Resampling the test rows a thousand times puts a 95% interval on the forest’s RMSE from {{ bootstrap.low|money }} to {{ bootstrap.high|money }}. That interval is about the score, not a range for one stone. The row kept in green is the forest, because the plan said to break a tie with absolute error.</p>
+        <div class="split">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th class="num">RMSE</th>
+                <th class="num">MAE</th>
+                <th class="num">MAPE</th>
+                <th class="num">R²</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in models %}
+              <tr class="{{ 'winner' if row.name == winner_name else '' }}">
+                <td>{{ row.name }}<br><span class="note">{{ row.notes }}</span></td>
+                <td class="num">{{ row.rmse|money }}</td>
+                <td class="num">{{ row.mae|money }}</td>
+                <td class="num">{{ row.mape|plain(1) }}%</td>
+                <td class="num">{{ "%.3f"|format(row.r2) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <figure class="figure">
+            <img src="{{ url_for('static', filename='figures/model_rmse.png') }}" alt="Horizontal bar chart of test RMSE by model">
+            <figcaption>Lower is better. The highlighted bar is the model we keep when the ensembles are close.</figcaption>
+          </figure>
+        </div>
+
+        <h3>Error is not the same at every price</h3>
+        <div class="split">
+          <div class="prose">
+            <p>Dollar error piles up on the expensive stones. Percent error is the fairer way to read a cheap stone against an expensive one. The bands below are the test rows, scored by {{ winner_name|lower }}.</p>
+            <table>
+              <thead>
+                <tr><th>Listed price</th><th class="num">Stones</th><th class="num">RMSE</th><th class="num">MAE</th><th class="num">MAPE</th></tr>
+              </thead>
+              <tbody>
+                {% for band in bands %}
+                <tr>
+                  <td>{{ band.band }}</td>
+                  <td class="num">{{ band.n|plain }}</td>
+                  <td class="num">{{ band.rmse|money }}</td>
+                  <td class="num">{{ band.mae|money }}</td>
+                  <td class="num">{{ band.mape|plain(1) }}%</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <figure class="figure">
+            <img src="{{ url_for('static', filename='figures/error_by_band.png') }}" alt="Percent error by price band">
+            <figcaption>Mean absolute percent error on the test set, by the stone’s listed price.</figcaption>
+          </figure>
+        </div>
+
+        <h3>Do the millimeter columns earn their keep?</h3>
+        <div class="prose">
+          <p>Boosting was refit three ways, with the same settings, and scored on the same test rows.</p>
+          <table>
+            <thead>
+              <tr><th>Features</th><th class="num">RMSE</th><th class="num">MAE</th><th class="num">MAPE</th></tr>
+            </thead>
+            <tbody>
+              {% for row in ablations %}
+              <tr>
+                <td>{{ row.name }}</td>
+                <td class="num">{{ row.rmse|money }}</td>
+                <td class="num">{{ row.mae|money }}</td>
+                <td class="num">{{ row.mape|plain(1) }}%</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <p>Length, width, and depth take a little off the dollar error. A buyer rarely has those millimeters in front of them, so the calculator leaves them out and uses carat, the three grades, depth percent, and table percent. On the test stones that version has an RMSE of {{ buyer.rmse|money }} and a mean absolute error of {{ buyer.mae|money }}.</p>
+          <p>Dropping the {{ sensitivity.dropped_depth }} depth-inconsistent rows and the {{ sensitivity.dropped_duplicate_extras }} exact duplicate extras, then refitting on the remaining {{ sensitivity.n|plain }} stones, leaves boosting at an RMSE of {{ sensitivity.rmse|money }}. The main conclusion does not depend on keeping them.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="grades">
+      <div class="wrap">
+        <h2>What a grade is worth, once size is fixed</h2>
+        <div class="prose">
+          <p>The curves below are the calculator model at exactly 1.00 carat. Depth and table are held at the median of training stones between 0.90 and 1.10 carats ({{ defaults.near_depth|plain(1) }}% and {{ defaults.near_table|plain(1) }}%). Only one grade moves at a time. The other two stay at Ideal, G, and VS2. These are fitted references, not the medians from the raw band above.</p>
+        </div>
+        <figure class="figure">
+          <img src="{{ url_for('static', filename='figures/grade_effects.png') }}" alt="Model price at one carat as cut, color, and clarity each improve">
+          <figcaption>The three panels share a dollar scale, so the size of each move is comparable. {{ grade_blurb }} These are fitted references at exactly 1.00 carat, not the raw medians in the band above.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="estimate">
+      <div class="wrap">
+        <div class="estimate">
+          <p class="kicker" style="color:#c4a27a">Calculator</p>
+          <h2>Price a stone from the report</h2>
+          <p class="note">Enter the weight and the three grades. Leave depth and table blank if the report is not in front of you; the form will use the catalog medians, {{ depth_median|plain(1) }}% and {{ table_median|plain(1) }}%. The figure is a reference from this table. A typical absolute miss on the test stones was about {{ buyer.mae|money }}.</p>
+          <div class="form-grid">
+            <form id="price-form">
+              <div class="fields">
+                <div class="span-2">
+                  <label for="carat">Carat</label>
+                  <input id="carat" name="carat" type="number" min="0.2" max="5.01" step="0.01" value="1.00" required>
+                </div>
+                <div>
+                  <label for="cut">Cut</label>
+                  <select id="cut" name="cut">
+                    {% for grade in cuts %}<option {% if grade == 'Ideal' %}selected{% endif %}>{{ grade }}</option>{% endfor %}
+                  </select>
+                </div>
+                <div>
+                  <label for="color">Color</label>
+                  <select id="color" name="color">
+                    {% for grade in colors %}<option {% if grade == 'G' %}selected{% endif %}>{{ grade }}</option>{% endfor %}
+                  </select>
+                </div>
+                <div>
+                  <label for="clarity">Clarity</label>
+                  <select id="clarity" name="clarity">
+                    {% for grade in clarities %}<option {% if grade == 'VS2' %}selected{% endif %}>{{ grade }}</option>{% endfor %}
+                  </select>
+                </div>
+                <div>
+                  <label for="depth">Depth % <span style="letter-spacing:0;text-transform:none">(optional)</span></label>
+                  <input id="depth" name="depth" type="number" min="40" max="80" step="0.1" placeholder="{{ depth_median|plain(1) }}">
+                </div>
+                <div class="span-2">
+                  <label for="table">Table % <span style="letter-spacing:0;text-transform:none">(optional)</span></label>
+                  <input id="table" name="table" type="number" min="40" max="95" step="0.1" placeholder="{{ table_median|plain(1) }}">
+                </div>
+              </div>
+              <button class="go" type="submit">Get a reference price</button>
+              <div class="presets">
+                <button type="button" data-carat="1" data-cut="Ideal" data-color="D" data-clarity="VS1">1.00 ct · Ideal · D · VS1</button>
+                <button type="button" data-carat="1" data-cut="Fair" data-color="J" data-clarity="I1">1.00 ct · Fair · J · I1</button>
+                <button type="button" data-carat="0.5" data-cut="Premium" data-color="G" data-clarity="SI1">0.50 ct · Premium · G · SI1</button>
+              </div>
+            </form>
+            <div class="price-out" aria-live="polite">
+              <p class="kicker" style="color:#c4a27a">Reference</p>
+              <p class="amount" id="amount">—</p>
+              <p class="hint" id="hint">The price appears here. It will not update the listing, and it is not a substitute for looking at the stone.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="limits" class="limits">
+      <div class="wrap prose">
+        <h2>Where this stops</h2>
+        <ul>
+          <li>No price in the source table falls between {{ stats.gap_low|money }} and {{ stats.gap_high|money }}. The model will still print numbers in that gap, because it is a smooth fit, not a copy of the catalog.</li>
+          <li>Stones of three carats and up are scarce, and their prices do not keep climbing the way smaller stones do. A quote at the top of the carat range is standing on very few examples. The recorded range is {{ stats.carat_min|plain(2) }} to {{ stats.carat_max|plain(2) }} carats and {{ stats.price_min|money }} to ${{ "{:,.0f}".format(stats.price_max) }}.</li>
+          <li>The fit describes this catalog. It does not know the dealer, the fluorescence, the brand, or what the same stone would bring next month.</li>
+          <li>A wide miss against a listed price is a reason to look again. It is not, by itself, evidence that the listing is wrong.</li>
+        </ul>
+        <p>Sandun Munasinghe and Om Jethva, Department of Computer Science, Stevens Institute of Technology. The study design is the CS 559 proposal: one shared split, linear and ridge baselines, a log-log baseline, nearest neighbors, a tree, a forest, and gradient boosting.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      Data: <a href="https://www.kaggle.com/datasets/shivam2503/diamonds">Diamonds, Kaggle</a>,
+      the ggplot2 diamonds table.
+      Split seed {{ seed }}.
+      Rebuild with <code>analysis/run_study.py</code>.
+    </div>
+  </footer>
+
+  <script>
+    const form = document.getElementById("price-form");
+    const amount = document.getElementById("amount");
+    const hint = document.getElementById("hint");
+
+    function payloadFromForm() {
+      const data = Object.fromEntries(new FormData(form).entries());
+      if (!data.depth) delete data.depth;
+      if (!data.table) delete data.table;
+      return data;
+    }
+
+    async function quote(data) {
+      amount.textContent = "…";
+      const response = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        amount.textContent = "—";
+        hint.textContent = body.error || "That input did not work.";
+        return;
+      }
+      amount.textContent = body.price.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+      const defaults = body.used_defaults.length
+        ? ` Depth and table left blank were filled with ${body.depth}% and ${body.table}%.`
+        : ` Depth ${body.depth}% and table ${body.table}% were used as entered.`;
+      hint.textContent = `Reference from the catalog model.${defaults} On held-out stones the average absolute miss for this calculator was about $${body.mae.toLocaleString("en-US")}.`;
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      quote(payloadFromForm());
+    });
+
+    document.querySelectorAll(".presets button").forEach((button) => {
+      button.addEventListener("click", () => {
+        form.carat.value = button.dataset.carat;
+        form.cut.value = button.dataset.cut;
+        form.color.value = button.dataset.color;
+        form.clarity.value = button.dataset.clarity;
+        form.depth.value = "";
+        form.table.value = "";
+        quote(payloadFromForm());
+      });
+    });
+
+    quote(payloadFromForm());
+  </script>
+</body>
+</html>

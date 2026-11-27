@@ -1,0 +1,24 @@
+# Dependencies
+web/node_modules/
+web/venv/
+
+# Next.js build
+web/.next/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+
+# Environment
+.env
+.env.local
+
+# Git backup
+web/.git-backup/

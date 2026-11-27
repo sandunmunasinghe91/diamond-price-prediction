@@ -1,0 +1,472 @@
+{
+  "seed": 559,
+  "stats": {
+    "n_raw": 53940,
+    "n_dropped": 23,
+    "n_clean": 53917,
+    "price_min": 326,
+    "price_max": 18823,
+    "price_median": 2401.0,
+    "price_mean": 3930.9104735055735,
+    "carat_min": 0.2,
+    "carat_max": 5.01,
+    "corr_carat": 0.9215856593215638,
+    "corr_log": 0.965921485237786,
+    "log_slope": 1.6759286625573875,
+    "corr_x": 0.8872212110854766,
+    "corr_y": 0.8888175447215079,
+    "corr_z": 0.8821066056491242,
+    "corr_depth": -0.010652547653218962,
+    "corr_table": 0.12724133220815087,
+    "corr_carat_x": 0.9777779364989336,
+    "n_depth_off": 24,
+    "n_exact_duplicate_rows": 145,
+    "n_rows_in_a_duplicate_group": 287,
+    "share_over_15000": 0.030584045848248233,
+    "depth_median": 61.8,
+    "table_median": 57.0,
+    "gap_low": 1455,
+    "gap_high": 1545,
+    "n_in_price_gap": 0,
+    "one_ct_n": 1556,
+    "one_ct_p05": 3265.0,
+    "one_ct_p95": 8127.5,
+    "band_n": 10325,
+    "median_by_cut": {
+      "Fair": 3730.0,
+      "Good": 4312.0,
+      "Ideal": 5220.5,
+      "Premium": 4672.0,
+      "Very Good": 4690.0
+    },
+    "median_by_color": {
+      "D": 5079.5,
+      "E": 4921.0,
+      "F": 4917.0,
+      "G": 5241.0,
+      "H": 4513.0,
+      "I": 3960.0,
+      "J": 3599.0
+    },
+    "median_by_clarity": {
+      "I1": 2657.0,
+      "IF": 10055.5,
+      "SI1": 4679.0,
+      "SI2": 4065.0,
+      "VS1": 6402.0,
+      "VS2": 5802.5,
+      "VVS1": 8398.0,
+      "VVS2": 8361.0
+    },
+    "mean_carat_by_cut": {
+      "Fair": 1.0460783095090118,
+      "Good": 0.8487107303141576,
+      "Ideal": 0.7027683668260082,
+      "Premium": 0.8913281079904203,
+      "Very Good": 0.8063899006622517
+    },
+    "mean_price_by_cut": {
+      "Fair": 4357.50093225606,
+      "Good": 3926.40350877193,
+      "Ideal": 3457.0053371699078,
+      "Premium": 4579.130778721243,
+      "Very Good": 3981.8306291390727
+    },
+    "n_train": 43133,
+    "n_test": 10784
+  },
+  "models": [
+    {
+      "rmse": 1218.6652028783665,
+      "mae": 810.6799187566949,
+      "mape": 43.335433705063245,
+      "r2": 0.9059210145644438,
+      "name": "Linear regression (ordinal grades)",
+      "folds": [
+        1251.5,
+        1161.7,
+        1228.9,
+        1214.1,
+        1184.1
+      ],
+      "fold_mean": 1208.0715507159427,
+      "notes": "Straight line in the size columns and the grade codes.",
+      "chosen": "ordinal grades",
+      "kept": false
+    },
+    {
+      "rmse": 1218.7254923396142,
+      "mae": 811.011997148929,
+      "mape": 43.38083363313029,
+      "r2": 0.9059117058361167,
+      "name": "Ridge regression (ordinal grades)",
+      "folds": [
+        1251.0,
+        1160.2,
+        1229.1,
+        1214.5,
+        1184.3
+      ],
+      "fold_mean": 1207.8139398866072,
+      "notes": "Penalty alpha 5.995.",
+      "chosen": "{\"model__alpha\": 5.994842503189409}",
+      "kept": false
+    },
+    {
+      "rmse": 1136.1340278233456,
+      "mae": 741.6352229013985,
+      "mape": 38.32838257215253,
+      "r2": 0.918232082210019,
+      "name": "Linear regression (one-hot grades)",
+      "folds": [
+        1161.1,
+        1075.4,
+        1135.9,
+        1132.0,
+        1109.4
+      ],
+      "fold_mean": 1122.7745094114757,
+      "notes": "Straight line in the size columns and the grade codes.",
+      "chosen": "one-hot grades",
+      "kept": true
+    },
+    {
+      "rmse": 1136.188761383749,
+      "mae": 741.7427439198192,
+      "mape": 38.321667204187555,
+      "r2": 0.918224203637666,
+      "name": "Ridge regression (one-hot grades)",
+      "folds": [
+        1160.8,
+        1073.8,
+        1136.0,
+        1132.5,
+        1109.4
+      ],
+      "fold_mean": 1122.5174740635673,
+      "notes": "Penalty alpha 5.995.",
+      "chosen": "{\"model__alpha\": 5.994842503189409}",
+      "kept": true
+    },
+    {
+      "rmse": 905.7472310706615,
+      "mae": 416.4703145373937,
+      "mape": 10.549685525549686,
+      "r2": 0.9480317809342962,
+      "name": "Log-log linear regression",
+      "folds": [
+        846.7,
+        756.2,
+        882.2,
+        867.4,
+        820.0
+      ],
+      "fold_mean": 834.4876380786633,
+      "notes": "Log price on log carat, its square, and grade indicators. Smearing factor 1.009.",
+      "chosen": "smear=1.0091",
+      "kept": true
+    },
+    {
+      "rmse": 677.2936167548689,
+      "mae": 352.7587609724216,
+      "mape": 9.967768442981189,
+      "r2": 0.9709411937713895,
+      "name": "k-nearest neighbors (ordinal grades)",
+      "folds": [
+        721.7,
+        662.6,
+        699.6,
+        696.1,
+        694.0
+      ],
+      "fold_mean": 694.8074477154635,
+      "notes": "7 neighbors, distance weights.",
+      "chosen": "{\"model__n_neighbors\": 7, \"model__weights\": \"distance\"}",
+      "kept": true
+    },
+    {
+      "rmse": 776.4372304583809,
+      "mae": 392.3171661496397,
+      "mape": 11.483121826090166,
+      "r2": 0.9618111564174674,
+      "name": "k-nearest neighbors (one-hot grades)",
+      "folds": [
+        819.8,
+        802.2,
+        799.1,
+        792.8,
+        807.4
+      ],
+      "fold_mean": 804.27263076784,
+      "notes": "7 neighbors, distance weights.",
+      "chosen": "{\"model__n_neighbors\": 7, \"model__weights\": \"distance\"}",
+      "kept": false
+    },
+    {
+      "rmse": 609.7845093363428,
+      "mae": 311.194302870368,
+      "mape": 7.80172874181289,
+      "r2": 0.9764453541446073,
+      "name": "Decision tree",
+      "folds": [
+        636.2,
+        593.7,
+        609.8,
+        629.2,
+        624.0
+      ],
+      "fold_mean": 618.5972897549576,
+      "notes": "Depth 14, minimum leaf 8.",
+      "chosen": "{\"max_depth\": 14, \"min_samples_leaf\": 8}",
+      "kept": true
+    },
+    {
+      "rmse": 550.5665066366624,
+      "mae": 273.4850875251322,
+      "mape": 6.640740951087057,
+      "r2": 0.9807981364371505,
+      "name": "Random forest",
+      "folds": [
+        554.4,
+        514.0,
+        535.1,
+        548.8,
+        538.1
+      ],
+      "fold_mean": 538.0738476158178,
+      "notes": "180 trees, feature fraction 0.5, minimum leaf 2.",
+      "chosen": "{\"max_features\": \"0.5\", \"min_samples_leaf\": 2}",
+      "kept": true
+    },
+    {
+      "rmse": 540.3861481385946,
+      "mae": 281.8229624084218,
+      "mape": 7.635260401014955,
+      "r2": 0.981501682892244,
+      "name": "Gradient boosting",
+      "folds": [
+        547.3,
+        507.4,
+        538.6,
+        545.5,
+        531.7
+      ],
+      "fold_mean": 534.1004211267136,
+      "notes": "Learning rate 0.06, depth 10, 450 iterations.",
+      "chosen": "{\"learning_rate\": 0.06, \"max_depth\": 10, \"max_iter\": 450}",
+      "kept": true
+    }
+  ],
+  "winner": "Random forest",
+  "tie": true,
+  "tie_note": "On the training folds the two ensembles were within one standard deviation of each other, so the comparison treats them as tied and keeps the lower absolute error.",
+  "paired_fold_mean": 3.9799999999999955,
+  "paired_fold_sd": 4.440382866375382,
+  "bands": [
+    {
+      "band": "Under $1,000",
+      "n": 2859,
+      "rmse": 57.727900452257636,
+      "mae": 42.521969630638466,
+      "mape": 6.224423066222553
+    },
+    {
+      "band": "$1,000\u20132,500",
+      "n": 2590,
+      "rmse": 152.7637673444604,
+      "mae": 104.26147841134447,
+      "mape": 6.2812311839375194
+    },
+    {
+      "band": "$2,500\u20135,000",
+      "n": 2379,
+      "rmse": 372.68637083360164,
+      "mae": 261.53202822886806,
+      "mape": 7.069792479831892
+    },
+    {
+      "band": "$5,000\u201310,000",
+      "n": 1909,
+      "rmse": 734.0298162489984,
+      "mae": 486.3931196564318,
+      "mape": 6.962146796181249
+    },
+    {
+      "band": "$10,000 and up",
+      "n": 1047,
+      "rmse": 1325.6392490366493,
+      "mae": 961.7444919112155,
+      "mape": 7.105980477902869
+    }
+  ],
+  "bootstrap": {
+    "low": 527.0885460120861,
+    "high": 572.6409222931204,
+    "mean": 549.7911679335831
+  },
+  "ablations": [
+    {
+      "rmse": 540.3861481385946,
+      "mae": 281.8229624084218,
+      "mape": 7.635260401014955,
+      "r2": 0.981501682892244,
+      "name": "All columns"
+    },
+    {
+      "rmse": 550.615476755866,
+      "mae": 288.41167962489305,
+      "mape": 8.295899372960532,
+      "r2": 0.9807947204670379,
+      "name": "Without length, width, and depth"
+    },
+    {
+      "rmse": 565.5871992984212,
+      "mae": 294.9393348794736,
+      "mape": 8.414417262078953,
+      "r2": 0.9797361040289775,
+      "name": "Carat and grades only"
+    }
+  ],
+  "sensitivity": {
+    "n": 53748,
+    "dropped_depth": 24,
+    "dropped_duplicate_extras": 145,
+    "rmse": 520.6516406719223,
+    "mae": 275.3542858399954,
+    "mape": 7.625224351823798,
+    "r2": 0.9827042236985871
+  },
+  "buyer_metrics": {
+    "rmse": 550.615476755866,
+    "mae": 288.41167962489305,
+    "mape": 8.295899372960532,
+    "r2": 0.9807947204670379
+  },
+  "buyer_params": {
+    "learning_rate": 0.06,
+    "max_depth": 10,
+    "max_iter": 450
+  },
+  "grade_effects": {
+    "cut": [
+      {
+        "grade": "Fair",
+        "price": 5330.752550584996
+      },
+      {
+        "grade": "Good",
+        "price": 5718.629896612267
+      },
+      {
+        "grade": "Very Good",
+        "price": 5883.425770175926
+      },
+      {
+        "grade": "Premium",
+        "price": 5826.0250289315445
+      },
+      {
+        "grade": "Ideal",
+        "price": 6176.212593144069
+      }
+    ],
+    "color": [
+      {
+        "grade": "J",
+        "price": 4043.989056044192
+      },
+      {
+        "grade": "I",
+        "price": 4486.109028404695
+      },
+      {
+        "grade": "H",
+        "price": 5109.247768595327
+      },
+      {
+        "grade": "G",
+        "price": 6176.212593144069
+      },
+      {
+        "grade": "F",
+        "price": 6629.654684230259
+      },
+      {
+        "grade": "E",
+        "price": 6923.531374990275
+      },
+      {
+        "grade": "D",
+        "price": 7374.441475364182
+      }
+    ],
+    "clarity": [
+      {
+        "grade": "I1",
+        "price": 3156.3174680776256
+      },
+      {
+        "grade": "SI2",
+        "price": 4218.621152061869
+      },
+      {
+        "grade": "SI1",
+        "price": 5006.696367065914
+      },
+      {
+        "grade": "VS2",
+        "price": 6176.212593144069
+      },
+      {
+        "grade": "VS1",
+        "price": 6735.917376676203
+      },
+      {
+        "grade": "VVS2",
+        "price": 7584.247421227344
+      },
+      {
+        "grade": "VVS1",
+        "price": 7929.93875734848
+      },
+      {
+        "grade": "IF",
+        "price": 8228.459620751817
+      }
+    ]
+  },
+  "defaults": {
+    "depth": 61.8,
+    "table": 57.0,
+    "near_depth": 62.0,
+    "near_table": 58.0
+  },
+  "orders": {
+    "cut": [
+      "Fair",
+      "Good",
+      "Very Good",
+      "Premium",
+      "Ideal"
+    ],
+    "color": [
+      "J",
+      "I",
+      "H",
+      "G",
+      "F",
+      "E",
+      "D"
+    ],
+    "clarity": [
+      "I1",
+      "SI2",
+      "SI1",
+      "VS2",
+      "VS1",
+      "VVS2",
+      "VVS1",
+      "IF"
+    ]
+  }
+}
